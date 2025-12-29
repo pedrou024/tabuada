@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mestre da Tabuada Pro</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --accent: #38bdf8;
+            --white: #ffffff;
+            --c1: #ef4444; --c2: #22c55e; --c3: #3b82f6; --c4: #f59e0b;
+            --c5: #a855f7; --c6: #ec4899; --c7: #06b6d4; --c8: #10b981;
+            --c9: #f97316; --c10: #6366f1;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 500px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            position: relative;
+        }
+
+        .screen { display: none; height: 100%; flex-direction: column; animation: fadeIn 0.2s ease-out; }
+        .active { display: flex; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* MENU */
+        .btn-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .tabuada-btn {
+            height: 80px;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+        }
+
+        /* PREVIEW */
+        .preview-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        #preview-table {
+            background: var(--card);
+            border-radius: 20px;
+            padding: 15px;
+            font-size: 1.6rem;
+            line-height: 1.5;
+            text-align: center;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        /* GAME LAYOUT */
+        .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .nav-btn { background: #334155; border: none; color: white; padding: 10px 15px; border-radius: 10px; font-weight: bold; font-size: 0.9rem; cursor: pointer; }
+        
+        #question-box {
+            background: var(--card);
+            padding: 15px;
+            border-radius: 20px;
+            text-align: center;
+            border-bottom: 6px solid var(--current-color);
+        }
+
+        #question { font-size: 4rem; font-weight: 900; margin: 0; color: var(--text); }
+
+        /* CAIXA BRANCA */
+        #display-answer {
+            background: var(--white);
+            color: #000;
+            font-size: 3rem;
+            font-weight: 900;
+            height: 70px;
+            width: 100%;
+            margin: 10px 0;
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        /* FEEDBACK E DICAS */
+        #info-area {
+            min-height: 90px;
+            margin-bottom: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 10px;
+            border-radius: 15px;
+            font-size: 0.95rem;
+        }
+
+        .tip-box { color: var(--accent); font-style: italic; font-weight: 500; }
+        .feedback-correct { background: var(--c2); color: white; font-weight: bold; width: 100%; border-radius: 10px; padding: 12px; }
+        .feedback-wrong { background: var(--c1); color: white; width: 100%; border-radius: 10px; padding: 12px; line-height: 1.3; }
+
+        /* TECLADO */
+        .numpad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            padding-bottom: 10px;
+        }
+
+        .num-btn {
+            background: #334155;
+            border: none;
+            color: white;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            box-shadow: 0 4px 0 #1e293b;
+        }
+
+        .num-btn:active { transform: translateY(2px); box-shadow: none; }
+        .btn-confirm { background: var(--c2); grid-column: span 2; box-shadow: 0 4px 0 #166534; }
+        .btn-clear { background: var(--c1); box-shadow: 0 4px 0 #991b1b; }
+
+        #modal-gabarito {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.98);
+            z-index: 100;
+            padding: 20px;
+            flex-direction: column;
+        }
+
+        .timer-bar { height: 6px; background: var(--current-color); width: 100%; border-radius: 3px; margin: 10px 0; }
+        @keyframes shrink { from { width: 100%; } to { width: 0%; } }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="screen-intro" class="screen active" style="justify-content: center; text-align: center;">
+        <div style="font-size: 5rem; margin-bottom: 20px;">🧮</div>
+        <h1>Mestre da Tabuada</h1>
+        <p>Treino inteligente e memorização rápida.</p>
+        <button class="tabuada-btn" style="background: var(--c10); width: 80%; align-self: center;" onclick="showScreen('screen-menu')">ENTRAR</button>
+    </div>
+
+    <div id="screen-menu" class="screen">
+        <h2 style="text-align: center;">Qual deseja dominar?</h2>
+        <div class="btn-grid" id="menu-btns"></div>
+    </div>
+
+    <div id="screen-preview" class="screen">
+        <div class="preview-header">
+            <button class="nav-btn" onclick="showScreen('screen-menu')">← VOLTAR</button>
+            <button class="nav-btn" onclick="skipPreview()">PULAR →</button>
+        </div>
+        <h2 style="text-align: center; margin: 5px 0;">Tabuada do <span id="preview-num"></span></h2>
+        <div id="timer-line" class="timer-bar"></div>
+        <div id="preview-table"></div>
+    </div>
+
+    <div id="screen-game" class="screen">
+        <div class="game-header">
+            <button class="nav-btn" onclick="showScreen('screen-menu')">← SAIR</button>
+            <div id="game-mode-tag" style="font-size: 0.7rem; font-weight: bold; background: #334155; padding: 5px 10px; border-radius: 20px;">MODO</div>
+            <button class="nav-btn" onclick="toggleGabarito(true)">📖 COLA</button>
+        </div>
+
+        <div id="question-box">
+            <div id="question">-- x --</div>
+        </div>
+
+        <div id="display-answer"></div>
+        <div id="info-area"></div>
+
+        <div class="numpad">
+            <button class="num-btn" onclick="press('1')">1</button>
+            <button class="num-btn" onclick="press('2')">2</button>
+            <button class="num-btn" onclick="press('3')">3</button>
+            <button class="num-btn" onclick="press('4')">4</button>
+            <button class="num-btn" onclick="press('5')">5</button>
+            <button class="num-btn" onclick="press('6')">6</button>
+            <button class="num-btn" onclick="press('7')">7</button>
+            <button class="num-btn" onclick="press('8')">8</button>
+            <button class="num-btn" onclick="press('9')">9</button>
+            <button class="num-btn btn-clear" onclick="press('C')">C</button>
+            <button class="num-btn" onclick="press('0')">0</button>
+            <button class="num-btn" style="background:#475569" onclick="press('DEL')">⌫</button>
+            <button class="num-btn btn-confirm" onclick="checkAnswer()">CONFIRMAR</button>
+        </div>
+
+        <div id="modal-gabarito">
+            <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="margin:0">Gabarito</h2>
+                <button class="nav-btn" style="background:var(--c1);" onclick="toggleGabarito(false)">FECHAR</button>
+            </div>
+            <div id="gabarito-content" style="font-size: 1.8rem; line-height: 1.6; overflow-y: auto; text-align: center;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentBase = 0;
+    let currentStep = 0;
+    let gameSequence = [];
+    let modeIndex = 0;
+    let userAnswer = "";
+    let previewTimer;
+
+    const tipsDatabase = {
+        general: [
+            "A ordem não altera o produto: 3x7 é o mesmo que 7x3!",
+            "Dica: Todo número vezes 0 é sempre 0.",
+            "Tabuada do 1: Qualquer número vezes 1 é ele mesmo.",
+            "Dica: Ficou difícil? Use um resultado fácil que você já sabe como base.",
+            "Truque: Inverter os números pode facilitar a conta na sua cabeça!"
+        ],
+        specific: {
+            2: ["Dica do 2: É apenas o número somado com ele mesmo (o dobro)."],
+            3: ["Dica do 3: Somar o número 3 vezes é o mesmo que triplicar."],
+            4: ["Dica do 4: Pense no dobro do número, e depois dobre de novo."],
+            5: ["Dica do 5: O resultado sempre termina em 0 ou 5!", "Tabuada do 5: É a metade do número vezes 10."],
+            6: ["Tabuada do 6: Se o número for par, o resultado termina com ele!"],
+            7: ["Dica do 7: Use o 5 como apoio (ex: 7x6 = 7x5 + 7)."],
+            8: ["Dica do 8: É o dobro do dobro do dobro!", "Pense: 8x7 é 7x8, use a comutativa!"],
+            9: ["Dica do 9: A soma dos algarismos do resultado sempre dá 9.", "Truque do 9: O primeiro dígito é sempre o número - 1.", "Use o truque dos dedos para a tabuada do 9!"],
+            10: ["Dica do 10: Apenas repita o número e coloque um 0 no fim."]
+        }
+    };
+
+    const colors = ["", "var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)", "var(--c7)", "var(--c8)", "var(--c9)", "var(--c10)"];
+
+    const menuBtns = document.getElementById('menu-btns');
+    for (let i = 1; i <= 10; i++) {
+        menuBtns.innerHTML += `<button class="tabuada-btn" style="background:${colors[i]}" onclick="startStudy(${i})">${i}x</button>`;
+    }
+
+    function showScreen(id) {
+        clearTimeout(previewTimer);
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function startStudy(num) {
+        currentBase = num;
+        document.body.style.setProperty('--current-color', colors[num]);
+        document.getElementById('preview-num').innerText = num;
+        let html = "";
+        for(let i=1; i<=10; i++) html += `<b>${num} x ${i} = ${num*i}</b><br>`;
+        document.getElementById('preview-table').innerHTML = html;
+        document.getElementById('gabarito-content').innerHTML = html;
+        showScreen('screen-preview');
+        const bar = document.getElementById('timer-line');
+        bar.style.animation = 'none'; bar.offsetHeight; 
+        bar.style.animation = 'shrink 7s linear forwards';
+        previewTimer = setTimeout(() => { initGame(num); }, 7000);
+    }
+
+    function skipPreview() { clearTimeout(previewTimer); initGame(currentBase); }
+
+    function initGame(num) {
+        modeIndex = 0; currentStep = 0;
+        generateSequence();
+        showScreen('screen-game');
+        nextQuestion();
+    }
+
+    function generateSequence() {
+        gameSequence = [];
+        const b = currentBase;
+        const tag = document.getElementById('game-mode-tag');
+        if (modeIndex === 0) { 
+            for(let i=1; i<=10; i++) gameSequence.push({a: b, b: i});
+            tag.innerText = "ORDEM DIRETA";
+        } else if (modeIndex === 1) { 
+            for(let i=10; i>=1; i--) gameSequence.push({a: b, b: i});
+            tag.innerText = "ORDEM REVERSA";
+        } else if (modeIndex === 2) { 
+            for(let i=1; i<=10; i++) { gameSequence.push({a: b, b: i}); gameSequence.push({a: i, b: b}); }
+            tag.innerText = "MODO CRUZADO";
+        } else { 
+            let temp = []; for(let i=1; i<=10; i++) temp.push({a: b, b: i});
+            gameSequence = temp.sort(() => Math.random() - 0.5);
+            tag.innerText = "ALEATÓRIO";
+        }
+    }
+
+    function nextQuestion() {
+        if (currentStep >= gameSequence.length) {
+            modeIndex = (modeIndex + 1) % 4;
+            currentStep = 0;
+            generateSequence();
+        }
+        const q = gameSequence[currentStep];
+        document.getElementById('question').innerText = `${q.a} x ${q.b}`;
+        userAnswer = "";
+        updateDisplay();
+        
+        // Lógica de Dicas Inteligentes
+        let possibleTips = [...tipsDatabase.general];
+        if (tipsDatabase.specific[currentBase]) {
+            possibleTips = possibleTips.concat(tipsDatabase.specific[currentBase]);
+        }
+        
+        const randomTip = possibleTips[Math.floor(Math.random() * possibleTips.length)];
+        document.getElementById('info-area').innerHTML = `<div class="tip-box">💡 ${randomTip}</div>`;
+    }
+
+    function press(val) {
+        if (val === 'C') userAnswer = "";
+        else if (val === 'DEL') userAnswer = userAnswer.slice(0, -1);
+        else if (userAnswer.length < 3) userAnswer += val;
+        updateDisplay();
+    }
+
+    function updateDisplay() { document.getElementById('display-answer').innerText = userAnswer; }
+
+    function checkAnswer() {
+        const q = gameSequence[currentStep];
+        const correct = q.a * q.b;
+        const info = document.getElementById('info-area');
+        
+        if (parseInt(userAnswer) === correct) {
+            info.innerHTML = `<div class="feedback-correct">🎯 CORRETO! <br> ${q.a} x ${q.b} = ${correct}</div>`;
+            currentStep++;
+            setTimeout(nextQuestion, 1000);
+        } else {
+            // Lógica de explicação melhorada
+            let logic = `Atalho: Pense em ${q.a} x ${q.b-1} (${q.a*(q.b-1)}) e adicione mais ${q.a}.`;
+            if(q.b === 9 || q.a === 9) logic = "Truque do 9: A soma dos dígitos sempre dá 9!";
+            if(q.b === 5 || q.a === 5) logic = "Lembre-se: Tabuada do 5 sempre termina em 0 ou 5.";
+            if(q.a === 7 && q.b === 8 || q.a === 8 && q.b === 7) logic = "Sequência mágica: 5, 6, 7, 8 -> 56 = 7 x 8";
+            
+            info.innerHTML = `
+                <div class="feedback-wrong">
+                    <b>❌ O resultado é ${correct}</b><br>
+                    <small style="display:block; margin-top:4px;">${logic}</small>
+                </div>
+            `;
+            userAnswer = ""; updateDisplay();
+        }
+    }
+
+    function toggleGabarito(show) { document.getElementById('modal-gabarito').style.display = show ? 'flex' : 'none'; }
+</script>
+</body>
+</html>
